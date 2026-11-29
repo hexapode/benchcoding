@@ -39,6 +39,14 @@ A generic green workflow is not a per-candidate check: it ran in the control rep
 
 Inspect effective branch/ruleset protections, app/token scopes, Actions permissions, and identities allowed to dispatch. Exercise the selected mode’s readiness cases from the protocol: offline baseline/pass/fail/timeout; authorized and conflicting human reviews; or live wait/resume/stop with synthetic observations. Mark real integrations that remain untested. Verify an unauthorized contributor cannot alter the judge or publish a verified score. Confirm source updates cannot change the admitted artifact identity. Record any checks unavailable under the organization's plan or your permissions.
 
+### Common GitHub Actions pitfalls to handle up front
+
+- **OAuth `workflow` scope on push:** Pushing `.github/workflows/*.yml` over HTTPS fails if the local `gh`/git token lacks `workflow` scope. Check remote auth early (`gh auth refresh -s workflow` or use SSH) before committing workflows.
+- **Container `safe.directory` ownership:** Jobs using `container:` run as `root` while `actions/checkout` writes files owned by the host runner user, causing `git` commands to exit `128` (`fatal: not in a git directory` / dubious ownership). Always run `git config --global --add safe.directory "$GITHUB_WORKSPACE"` right after checkout.
+- **Container default shell (`/bin/sh`):** Container jobs default to `sh -e`, breaking bash features (`<<<`, arrays, `pipefail`). Set `defaults: run: shell: bash` explicitly on container jobs.
+- **Same-repo PR file allowlist guard:** If running a pilot single-repo auto-gate, enforce a strict changed-file allowlist (e.g., only candidate paths) and always check out the trusted baseline scorecard/manifest from `origin/<default_branch>` so a PR cannot tamper with evaluator or baseline files.
+- **Public vs. private runner costs:** Standard Linux runners on public repos have unlimited free minutes; private repos consume quota—always set both an outer job `timeout-minutes` and per-target relative timeouts.
+
 Official references (verify current behavior on the destination):
 - [Secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 - [Workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
